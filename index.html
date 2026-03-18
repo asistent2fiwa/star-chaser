@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Star Chaser</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Outfit',sans-serif;background:#000011;color:#fff;overflow:hidden;height:100vh;height:100dvh;touch-action:none;user-select:none}
+.s{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#000011}
+.s.active{display:flex}
+#start{background:#000011}
+h1{font-size:clamp(2rem,8vw,3.5rem);font-weight:900;color:#ffee00;text-shadow:0 0 30px #ffee00;margin-bottom:10px}
+.sub{color:#446;margin-bottom:30px;font-size:1rem}
+.btn{background:#ffee00;color:#000;border:none;padding:18px 55px;font-size:1.2rem;font-weight:700;border-radius:50px;text-transform:uppercase}
+.high{position:absolute;top:20px;right:20px;background:#111122;padding:12px 20px;border-radius:15px;font-size:0.9rem}
+.high span{color:#ffee00;font-weight:700}
+#gc{width:100%;height:100%;background:#000011;display:block}
+.h{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:10}
+.b{background:#111122;padding:10px 20px;border-radius:18px}
+.l{font-size:0.55rem;color:#446;text-transform:uppercase}
+.v{font-size:1.4rem;font-weight:900;color:#ffee00}
+#over{background:#000011}
+.tk{font-size:2.5rem;color:#ffee00;margin-bottom:10px}
+.fs{font-size:3rem;font-weight:900;color:#fff}
+.fl{color:#446;margin-bottom:25px}
+.st{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:220px;margin-bottom:25px}
+.sc{background:#111122;padding:12px;border-radius:12px;text-align:center}
+.sv{font-size:1.2rem;font-weight:700;color:#ffee00}
+.sl{font-size:0.55rem;color:#446;text-transform:uppercase;margin-top:4px}
+.nh{color:#ff4444;font-weight:700;margin-bottom:15px;display:none}
+.tut{position:absolute;bottom:50px;color:#446;font-size:0.85rem;text-align:center;padding:0 20px}
+</style>
+</head>
+<body>
+<div id="start" class="s active">
+<div class="high">HIGH: <span id="hscore">0</span></div>
+<h1>⭐ STAR<br>CHASER</h1>
+<div class="sub">TRYK FOR AT FANGE</div>
+<button class="btn" id="sb">START</button>
+<div class="tut">Tryk på stjernerne!</div>
+</div>
+<div id="game" class="s">
+<canvas id="gc"></canvas>
+<div class="h">
+<div class="b"><div class="l">SCORE</div><div class="v" id="sc">0</div></div>
+<div class="b"><div class="l">STJERNER</div><div class="v" id="sz">0</div></div>
+</div>
+</div>
+<div id="over" class="s">
+<div class="tk">SLUT!</div>
+<div class="nh" id="nhs">NY HIGH!</div>
+<div class="fs" id="fs">0</div>
+<div class="fl">POINT</div>
+<div class="st">
+<div class="sc"><div class="sv" id="len">0</div><div class="sl">Stjerner</div></div>
+</div>
+<button class="btn" id="rb">PRØV IGEN</button>
+</div>
+<script>
+const ctx=new(window.AudioContext||window.webkitAudioContext)();
+function play(type){
+if(ctx.state=='suspended')ctx.resume();
+if(type==='catch'){
+for(var i=0;i<3;i++){
+setTimeout(function(){
+var osc=ctx.createOscillator(),gain=ctx.createGain();
+osc.type='sine';
+var f=1200+Math.random()*600;
+osc.connect(gain);gain.connect(ctx.destination);
+osc.frequency.setValueAtTime(f,ctx.currentTime);
+osc.frequency.exponentialRampToValueAtTime(f*1.4,ctx.currentTime+0.12);
+gain.gain.setValueAtTime(0.12,ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.15);
+osc.start();osc.stop(ctx.currentTime+0.15);
+},i*40);
+}
+}
+if(type==='start'){
+var osc=ctx.createOscillator(),gain=ctx.createGain();
+osc.type='sine';osc.connect(gain);gain.connect(ctx.destination);
+osc.frequency.setValueAtTime(500,ctx.currentTime);
+osc.frequency.exponentialRampToValueAtTime(1200,ctx.currentTime+0.3);
+gain.gain.setValueAtTime(0.1,ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.3);
+osc.start();osc.stop(ctx.currentTime+0.3);
+}
+}
+var hs=localStorage.getItem('starHS')||'0';
+document.getElementById('hscore').innerText=hs;
+var c=document.getElementById('gc');
+var x=c.getContext('2d');
+function rz(){c.width=window.innerWidth;c.height=window.innerHeight;}
+window.onresize=rz;rz();
+var sc=0,pl=false;
+var stars=[];
+var gid;
+function st(){
+play('start');
+sc=0;pl=true;stars=[];
+for(var i=0;i<6;i++)spawnStar();
+document.getElementById('start').classList.remove('active');
+document.getElementById('over').classList.remove('active');
+document.getElementById('game').classList.add('active');
+lp();
+}
+function spawnStar(){
+var pad=60;
+var sx=pad+Math.random()*(c.width-pad*2);
+var sy=pad+Math.random()*(c.height-pad*2);
+stars.push({x:sx,y:sy,size:25+Math.random()*25,rot:Math.random()*Math.PI*2,spd:0.02+Math.random()*0.03});
+}
+function lp(){
+if(!pl)return;
+x.fillStyle='#000011';x.fillRect(0,0,c.width,c.height);
+// Background stars
+x.fillStyle='#223';
+for(var i=0;i<60;i++){
+var bx=(i*137)%c.width,by=(i*251)%c.height;
+x.beginPath();x.arc(bx,by,1,0,6.28);x.fill();
+}
+// Draw player stars
+for(var s of stars){
+s.rot+=s.spd;
+x.fillStyle='#ffee00';
+x.shadowColor='#ffee00';
+x.shadowBlur=20;
+x.beginPath();
+for(var i=0;i<5;i++){
+var ang=(i*4*Math.PI/5)-Math.PI/2;
+var r=s.size*(i%2===0?1:0.4);
+var px=s.x+Math.cos(ang+s.rot)*r;
+var py=s.y+Math.sin(ang+s.rot)*r;
+if(i===0)x.moveTo(px,py);else x.lineTo(px,py);
+}
+x.closePath();x.fill();
+}
+x.shadowBlur=0;
+document.getElementById('sc').innerText=sc;
+document.getElementById('sz').innerText=Math.floor(sc/10);
+document.getElementById('len').innerText=Math.floor(sc/10);
+gid=setTimeout(lp,50);
+}
+function handleClick(cx,cy){
+if(!pl)return;
+for(var i=stars.length-1;i>=0;i--){
+var s=stars[i];
+var dist=Math.sqrt((cx-s.x)**2+(cy-s.y)**2);
+if(dist<s.size*1.5){
+sc+=10;
+play('catch');
+stars.splice(i,1);
+setTimeout(spawnStar,150);
+break;
+}
+}
+}
+c.onclick=function(e){handleClick(e.clientX,e.clientY)};
+c.ontouchstart=function(e){
+e.preventDefault();
+var t=e.touches[0];
+handleClick(t.clientX,t.clientY);
+};
+document.getElementById('sb').onclick=st;
+document.getElementById('rb').onclick=st;
+</script>
+</body>
+</html>
